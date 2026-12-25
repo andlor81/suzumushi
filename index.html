@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Suzumushi modular synthesizer</title>
+<meta name="claude:search" content="Suzumushi is a modular synthesizer that runs in the browser. A person drags virtual patch cables between modules such as oscillators, filters, envelopes, a sequencer and an echo, turns knobs, plays an on-screen piano, and sees the live waveform at every output. It has five example patches and eight sound puzzles with an automatic listening check. Yellow page, white panels, colourful cables. Also: Eurorack simulator, patch-cable synth, sound design playground, virtual modular.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+Rounded+1c:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffc91f,#292003);--on:light-dark(#1c1600,#fff0bd);--panel:light-dark(#fff,#3a2f0c);--ink:light-dark(#1c1600,#fff3cf);--soft:light-dark(#685d3b,#cbbd8b);--line:light-dark(#e3dcc4,#5a4b1c);--act:light-dark(#1d3fd1,#9db3ff);--acton:light-dark(#fff,#0d1a52);--well:#1c1600;--low:light-dark(#fff,#1b1502)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.5 "M PLUS Rounded 1c",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 40px/1.05 "Dela Gothic One",system-ui,sans-serif;margin:0;text-wrap:balance}h2{font-size:32px}
+p{margin:0;max-width:66ch}
+.band{padding:clamp(24px,4vw,52px) max(16px,calc((100vw - 1240px)/2),4vw)}
+button,select,textarea{font:inherit;color:var(--ink);background:var(--panel);min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:6px 14px}
+button{cursor:pointer}button.go{background:var(--act);border-color:var(--act);color:var(--acton);font-weight:700}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body><main>
+
+<style>
+#top{padding-top:clamp(18px,2.4vw,30px);padding-bottom:20px}
+#top header{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;margin-bottom:14px}#top header img{width:48px;padding:3px;border-radius:10px;background:#ffc91f;image-rendering:pixelated}
+#prog{flex:1 1 200px;max-width:340px}
+#say{margin-top:12px;min-height:24px}
+#brief{background:var(--panel);color:var(--ink);border-radius:12px;padding:14px 16px;margin-top:12px}#brief[hidden]{display:none}
+#brief b{font-size:18px}#brief p+p{margin-top:4px;font-size:15px;color:var(--soft)}#brief .row{margin-top:10px}
+#rack{position:relative;margin-top:14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,166px),1fr));gap:14px;align-items:stretch}
+@media(max-width:480px){#rack{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.mod{background:var(--panel);color:var(--ink);border-radius:12px;padding:10px 10px 12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 3px 0 #00000026;position:relative}
+.mod.wide{grid-column:span 2}
+.mod h3{margin:0;font-size:16px;line-height:1.2;display:flex;justify-content:space-between;align-items:center;min-height:28px}
+.mod h3 button{min-height:28px;width:28px;padding:0;border:0;background:none;color:var(--soft);font-size:20px;line-height:1}
+.knobs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 4px}.wide .knobs{grid-template-columns:96px minmax(0,1fr);align-items:end}
+.knob{text-align:center;font-size:13px;line-height:1.25;border-radius:8px;cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.knob svg{display:block;width:44px;height:44px;margin:auto}.knob b{font-weight:400;color:var(--soft);display:block;white-space:nowrap}
+.jacks{margin-top:auto;display:grid;gap:4px}
+.j{display:grid;align-items:center;gap:6px;min-height:36px;font-size:14px;line-height:1.1}
+.j.in{grid-template-columns:36px 1fr}.j.outp{grid-template-columns:auto minmax(0,1fr) 36px}
+.j button.jack{width:36px;height:36px;min-height:0;padding:0;border:0;border-radius:50%;background:radial-gradient(circle,var(--well) 0 7px,#c9c2ab 7.5px 12px,#8f8768 12.5px 14px,transparent 14.5px);touch-action:none}
+.j button.jack.can{box-shadow:0 0 0 3px var(--act)}.j button.jack.hot{box-shadow:0 0 0 5px var(--act)}
+.j canvas{width:100%;height:30px;border-radius:6px;background:var(--well);display:block}
+.j button.w{padding:0;border:2px solid transparent;border-radius:8px;min-height:0;height:34px;background:none}.j button.w[aria-pressed=true]{border-color:var(--act)}
+.steps{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
+.st{display:grid;gap:4px}.st div{height:130px;background:var(--well);border-radius:5px;position:relative;touch-action:none;cursor:ns-resize}
+.st i{position:absolute;left:2px;right:2px;height:8px;border-radius:3px;background:#ffc91f}.st.off i{background:#7a6f4b}
+.st.now div{box-shadow:0 0 0 3px var(--act)}
+.st button{min-height:24px;height:24px;padding:0;border-radius:6px}.st button[aria-pressed=true]{background:var(--act);border-color:var(--act)}
+#wires{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:3}
+#wires path{fill:none;stroke-linecap:round;stroke-width:6;opacity:.86}#wires .sh{stroke:#000;opacity:.16;stroke-width:7;transform:translate(0,5px)}
+#rack.see #wires path{opacity:.18}
+#add{margin-top:16px}#add span{margin-right:4px}
+</style>
+<section class="band" id="top">
+<header><img src="favicon.svg" alt=""><h1>Suzumushi</h1><p>A modular synthesizer. Every cable carries a wave, and you can see it.</p></header>
+<div class="row"><button class="go" id="power">Turn sound on</button><select id="prog" aria-label="Patch"></select><button id="undo">Undo</button><button id="orig">Start over</button><button id="see" aria-pressed="false">Fade cables</button></div>
+<div id="brief" hidden><b id="bname"></b><p id="btext"></p><p id="bhint"></p><div class="row"><button class="go" id="check">Listen and check</button><span id="bres" role="status"></span></div></div>
+<p id="say" role="status"></p>
+<div id="rack"></div>
+<div class="row" id="add"></div>
+</section>
+
+<style>
+#play{background:var(--low);color:var(--ink);display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:900px){#play{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+#play h2{font-size:24px;margin-bottom:10px}
+#big{display:block;width:100%;height:170px;border-radius:12px;background:var(--well)}#spec{display:block;width:100%;height:90px;border-radius:12px;background:var(--well);margin-top:8px}
+#play small{font-size:14px;color:var(--soft)}
+#piano{position:relative;height:170px;touch-action:none;user-select:none;-webkit-user-select:none;margin-bottom:10px}
+#piano button{position:absolute;top:0;min-height:0;padding:0;border-radius:0 0 7px 7px;border:1.5px solid #1c1600;display:flex;align-items:end;justify-content:center;font-size:13px;color:#685d3b;padding-bottom:6px;touch-action:none}
+#piano .wh{height:100%;background:#fff}#piano .bl{height:60%;background:#1c1600;z-index:2;color:#e3dcc4}#piano .dn{background:#1d3fd1;color:#fff}
+</style>
+<section class="band" id="play">
+<div><h2 id="fname">Sound</h2><canvas id="big" role="img" aria-label="Waveform of the selected output"></canvas><canvas id="spec" role="img" aria-label="Spectrum of the selected output"></canvas><small>Top: the wave. Bottom: how strong each frequency is, from 40 Hz to 12 kHz. Select any small screen in the rack to see it here.</small></div>
+<div><h2>Keyboard</h2><div id="piano"></div><div class="row"><button id="down">Octave down</button><button id="up">Octave up</button><small id="oct"></small></div><small>On a computer, the keys A to K play too, with the black keys on the row above. You need a Keyboard module in the rack.</small></div>
+</section>
+
+<style>
+#puz ol{list-style:none;padding:0;margin:20px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:22px 30px}
+#puz li{border-top:3px solid var(--on);padding-top:10px;display:grid;gap:8px;align-content:start}#puz b{font-size:19px}#puz li p{font-size:15px}#puz li button{justify-self:start}
+</style>
+<section class="band" id="puz"><h2>Eight sound puzzles</h2><p style="margin-top:8px">You get a speaker, a keyboard and a goal. The check plays your patch silently and tells you what it heard.</p><ol id="plist"></ol></section>
+
+<style>
+#how{background:var(--low);color:var(--ink)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:22px 40px;margin-top:18px}
+.cols h3{margin:0 0 4px;font-size:17px}.cols p{font-size:15px}
+#mods{margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 40px;font-size:15px}#mods div{padding:8px 0;border-top:1px solid var(--line)}
+#text{width:100%;min-height:120px;font:16px/1.4 ui-monospace,Menlo,monospace;margin:10px 0}summary{cursor:pointer;min-height:44px;padding-top:10px;font-weight:700}
+</style>
+<section class="band" id="how"><h2>How it works</h2>
+<div class="cols">
+<div><h3>Cables</h3><p>Drag from an output on the right of a module to an input on the left of another. Or select one, then the other. An output can feed many inputs, but an input takes one cable. To unplug it, pull it out of the input and drop it anywhere.</p></div>
+<div><h3>Everything is a number</h3><p>Sound, pitch and timing all travel through the same cables, so any output fits any input. Sound swings between -1 and 1. Pitch counts octaves from middle C. A gate is 1 while a key is down, otherwise 0.</p></div>
+<div><h3>Knobs</h3><p>Drag up or down, or use the arrow keys. Double-click to reset. If the cables are in the way, use "Fade cables".</p></div>
+</div>
+<div id="mods"></div>
+<details style="margin-top:22px"><summary>Save or load a patch as text</summary><textarea id="text" spellcheck="false" aria-label="Patch as text"></textarea><div class="row"><button id="tget">Show this patch</button><button id="tcopy">Copy</button><button id="tset">Load from text</button><span id="tmsg" role="status"></span></div></details>
+</section>
+</main>
+
+<script src="engine.js"></script>
+<script src="patches.js"></script>
+<script>
+{
+const { Engine, TYPES, POINTS, SLOW, FAST } = Suzu, { demos, puzzles } = SuzuPatches, $ = id => document.getElementById(id);
+const all = [...demos, ...puzzles], find = id => all.find(p => p.id === id) || demos[0], KEY = 'suzumushi', copy = x => JSON.parse(JSON.stringify(x));
+const COLS = ['#e0302b', '#1d3fd1', '#0c9a6b', '#e0559b', '#e87511', '#6b3fc0', '#1d98c9'];
+let st = { cur: 'night', drafts: {}, solved: {} }, patch, focus = 'out.out', past = [], frame = null, hold = null;
+let ctx = null, node = null, script = null, sound = false;
+let eng = new Engine(44100), quiet = new Float32Array(1470); // runs silently for the pictures until sound is on
+
+// ---- engine, wherever it runs
+const tell = msg => { if (node) node.port.postMessage(msg); if (msg.patch) eng.setPatch(msg.patch); if (msg.key) eng.key(...msg.key); if (msg.focus !== undefined) eng.focus = msg.focus; };
+async function power() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+    try {
+      await ctx.audioWorklet.addModule('engine.js');
+      node = new AudioWorkletNode(ctx, 'suzumushi', { numberOfInputs: 0, outputChannelCount: [2] });
+      node.port.onmessage = e => { frame = e.data; };
+      node.connect(ctx.destination);
+    } catch (e) { // older browsers, or a page that may not load worklets
+      node = null; eng = new Engine(ctx.sampleRate);
+      script = ctx.createScriptProcessor(2048, 0, 2);
+      script.onaudioprocess = ev => { const o = ev.outputBuffer; if (!sound) { o.getChannelData(0).fill(0); o.getChannelData(1).fill(0); return; } eng.render(o.getChannelData(0)); o.getChannelData(1).set(o.getChannelData(0)); };
+      script.connect(ctx.destination);
+    }
+    tell({ patch, focus });
+  }
+  sound = !sound; await (sound ? ctx.resume() : ctx.suspend());
+  $('power').textContent = sound ? 'Turn sound off' : 'Turn sound on';
+}
+$('power').onclick = () => power().catch(() => { $('say').textContent = 'This browser would not start the sound.'; });
+
+// ---- changing the patch
+const mod = id => patch.mods.find(m => m.id === id), val = (m, q) => m.k[q[0]] ?? q[4];
+function save() { st.drafts[st.cur] = patch; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} $('orig').disabled = false; if (find(st.cur).check) $('bres').textContent = ''; }
+function mark() { past.push(JSON.stringify(patch)); if (past.length > 60) past.shift(); $('undo').disabled = false; }
+function changed(rebuild) { tell({ patch }); save(); rebuild ? build() : drawWires(); }
+function clean(p) { // for anything that comes from storage or from text
+  if (!p || !Array.isArray(p.mods) || !Array.isArray(p.wires)) return null;
+  const ids = new Set(), mods = [];
+  for (const m of p.mods.slice(0, 60)) if (m && TYPES[m.type] && /^\w{1,20}$/.test(m.id) && !ids.has(m.id)) { ids.add(m.id); const k = {}; for (const q of TYPES[m.type].knobs) if (Number.isFinite(m.k?.[q[0]])) k[q[0]] = Math.min(q[3], Math.max(q[2], m.k[q[0]])); mods.push({ id: m.id, type: m.type, k }); }
+  const t = id => TYPES[mods.find(m => m.id === id)?.type], full = new Set();
+  const wires = p.wires.filter(w => { if (!Array.isArray(w)) return false; const [a, o, b, i] = w, key = b + '.' + i; const ok = t(a)?.outs.some(q => q[0] === o) && t(b)?.ins.some(q => q[0] === i) && !full.has(key); if (ok) full.add(key); return ok; }).map(w => w.slice(0, 4));
+  return { mods, wires };
+}
+function open(id) {
+  const p = find(id); st.cur = p.id; $('prog').value = p.id; past = []; $('undo').disabled = true;
+  patch = clean(st.drafts[p.id]) || copy(p.patch); $('orig').disabled = !st.drafts[p.id];
+  $('brief').hidden = !p.check; $('say').textContent = p.text || '';
+  if (p.check) { $('bname').textContent = p.name; $('btext').textContent = p.brief; $('bhint').textContent = 'Hint: ' + p.hint; $('bres').textContent = st.solved[p.id] ? 'Solved' : ''; }
+  setFocus('out.out'); tell({ patch }); build();
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+}
+$('undo').onclick = () => { if (!past.length) return; patch = JSON.parse(past.pop()); $('undo').disabled = !past.length; changed(true); };
+$('orig').onclick = () => { const was = JSON.stringify(patch); delete st.drafts[st.cur]; open(st.cur); past = [was]; $('undo').disabled = false; };
+$('prog').onchange = e => open(e.target.value);
+$('see').onclick = e => { const on = $('rack').classList.toggle('see'); e.currentTarget.setAttribute('aria-pressed', on); e.currentTarget.textContent = on ? 'Show cables' : 'Fade cables'; };
+$('check').onclick = () => { const p = find(st.cur); $('bres').textContent = 'Listening…'; setTimeout(() => { const r = p.check(patch); $('bres').textContent = r || 'Solved. Well done!'; if (!r) { st.solved[p.id] = 1; try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} list(); } }, 30); };
+
+// ---- the rack
+const num = (v, u) => u === '%' ? Math.round(v * 100) + '%' : u === 'Hz' ? (v >= 1000 ? (v / 1000).toFixed(1) + ' kHz' : v < 10 ? v.toFixed(2) + ' Hz' : v.toFixed(0) + ' Hz') : u === 's' ? (v < 1 ? (v * 1000 < 10 ? (v * 1000).toFixed(1) : Math.round(v * 1000)) + ' ms' : v.toFixed(2) + ' s') : u === 'semitones' ? (v > 0 ? '+' : '') + v + ' st' : u === 'cents' ? (v > 0 ? '+' : '') + Math.round(v) + ' ct' : u === 'bpm' ? Math.round(v) + ' bpm' : v.toFixed(1) + (u ? ' ' + u : '');
+const toPos = (q, v) => q[5] === 'exp' ? Math.log(v / q[2]) / Math.log(q[3] / q[2]) : q[5] === 'sq' ? Math.sqrt((v - q[2]) / (q[3] - q[2])) : (v - q[2]) / (q[3] - q[2]);
+const toVal = (q, p) => { p = Math.min(1, Math.max(0, p)); const v = q[5] === 'exp' ? q[2] * Math.pow(q[3] / q[2], p) : q[5] === 'sq' ? q[2] + p * p * (q[3] - q[2]) : q[2] + p * (q[3] - q[2]); return q[5] === 'step' ? Math.round(v) : v; };
+const polar = (a, r) => `${(22 + r * Math.sin(a)).toFixed(2)} ${(22 - r * Math.cos(a)).toFixed(2)}`;
+const arc = p => { const a = -2.36, b = a + 4.72 * Math.max(0.001, p); return `M${polar(a, 19)}A19 19 0 ${b - a > Math.PI ? 1 : 0} 1 ${polar(b, 19)}`; };
+const face = p => `<path d="${arc(1)}" fill="none" stroke="var(--line)" stroke-width="4" stroke-linecap="round"/><path d="${arc(p)}" fill="none" stroke="var(--act)" stroke-width="4" stroke-linecap="round"/><circle cx="22" cy="22" r="13" fill="var(--ink)"/><path d="M${polar(-2.36 + 4.72 * p, 5)}L${polar(-2.36 + 4.72 * p, 11)}" stroke="var(--panel)" stroke-width="3" stroke-linecap="round"/>`;
+const knob = (m, q) => `<div class="knob" role="slider" tabindex="0" data-m="${m.id}" data-k="${q[0]}" aria-label="${TYPES[m.type].name} ${q[1]}" aria-valuemin="${q[2]}" aria-valuemax="${q[3]}" aria-valuenow="${val(m, q)}" aria-valuetext="${num(val(m, q), q[6])}"><svg viewBox="0 0 44 44" aria-hidden="true">${face(toPos(q, val(m, q)))}</svg>${q[1]}<b>${num(val(m, q), q[6])}</b></div>`;
+let screens = [];
+function build() {
+  const seen = {};
+  $('rack').innerHTML = patch.mods.map(m => {
+    const T = TYPES[m.type], n = seen[m.type] = (seen[m.type] || 0) + 1, name = T.name + (n > 1 ? ' ' + n : ''), ks = T.knobs.filter(q => m.type !== 'seq' || q[0] === 'bpm');
+    const steps = m.type === 'seq' ? `<div class="steps">${[0, 1, 2, 3, 4, 5, 6, 7].map(i => { const q = T.knobs[1 + i], v = val(m, q), on = val(m, T.knobs[9 + i]) > 0.5; return `<div class="st ${on ? '' : 'off'}" data-step="${i}"><div role="slider" tabindex="0" data-m="${m.id}" data-k="${q[0]}" aria-label="Step ${i + 1} pitch" aria-valuemin="-12" aria-valuemax="12" aria-valuenow="${v}"><i style="top:${(12 - v) / 24 * 122}px"></i></div><button data-m="${m.id}" data-on="n${i}" aria-pressed="${on}" aria-label="Step ${i + 1} plays"></button></div>`; }).join('')}</div>` : '';
+    return `<section class="mod ${T.wide ? 'wide' : ''}" data-id="${m.id}" aria-label="${name}"><h3><span>${name}</span>${m.type === 'out' ? '' : `<button data-del="${m.id}" aria-label="Remove ${name}">×</button>`}</h3><div class="knobs">${ks.map(q => knob(m, q)).join('')}${steps}</div><div class="jacks">${T.ins.map(q => `<div class="j in"><button class="jack" data-j="in" data-m="${m.id}" data-p="${q[0]}" aria-label="${name}, input ${q[1]}"></button><span>${q[1]}</span></div>`).join('')}${T.outs.map(q => `<div class="j outp"><span>${q[1]}</span><button class="w" data-w="${m.id}.${q[0]}" aria-pressed="${focus === m.id + '.' + q[0]}" aria-label="Show ${name} ${q[1]} large"><canvas data-c="${m.id}.${q[0]}"></canvas></button><button class="jack" data-j="out" data-m="${m.id}" data-p="${q[0]}" aria-label="${name}, output ${q[1]}"></button></div>`).join('')}</div></section>`;
+  }).join('') + '<svg id="wires" aria-hidden="true"></svg>';
+  screens = [...$('rack').querySelectorAll('[data-c]')].map(c => { const key = c.dataset.c, [id, o] = key.split('.'), kind = TYPES[mod(id).type].outs.find(q => q[0] === o)[2]; return { c, key, kind, x: c.getContext('2d') }; });
+  hold = null; size(); drawWires(); titles();
+  $('add').querySelectorAll('button').forEach(b => { b.disabled = TYPES[b.dataset.add].only && patch.mods.some(m => m.type === b.dataset.add); });
+}
+function size() { const d = Math.min(2, devicePixelRatio || 1); for (const s of screens) { s.c.width = Math.max(20, s.c.clientWidth * d); s.c.height = 30 * d; } for (const id of ['big', 'spec']) { const c = $(id); c.width = c.clientWidth * d; c.height = c.clientHeight * d; } }
+const jack = (kind, id, p) => $('rack').querySelector(`.jack[data-j="${kind}"][data-m="${id}"][data-p="${p}"]`);
+const spot = el => { const r = el.getBoundingClientRect(), b = $('rack').getBoundingClientRect(); return [r.left + r.width / 2 - b.left, r.top + r.height / 2 - b.top]; };
+const colour = (id, o) => { const m = patch.mods.findIndex(q => q.id === id), n = TYPES[patch.mods[m]?.type]?.outs.findIndex(q => q[0] === o) || 0; return COLS[(m * 2 + n * 3) % COLS.length]; };
+function hang([x, y], [u, v]) { const s = Math.min(80, 26 + Math.hypot(u - x, v - y) * 0.2); return `M${x} ${y}C${x} ${y + s} ${u} ${v + s} ${u} ${v}`; }
+function cable(a, b, col) { const d = hang(a, b); return `<path class="sh" d="${d}"/><path d="${d}" stroke="${col}"/>` + [a, b].map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="8" fill="${col}"/><circle cx="${p[0]}" cy="${p[1]}" r="3" fill="#fff"/>`).join(''); }
+function drawWires() {
+  const w = $('wires'); if (!w) return; let h = '';
+  for (const [a, o, b, i] of patch.wires) { const p = jack('out', a, o), q = jack('in', b, i); if (p && q) h += cable(spot(p), spot(q), colour(a, o)); }
+  if (hold && hold.at) h += hold.kind === 'out' ? cable(spot(jack('out', hold.id, hold.p)), hold.at, colour(hold.id, hold.p)) : cable(hold.at, spot(jack('in', hold.id, hold.p)), '#1c1600');
+  w.innerHTML = h;
+}
+
+// ---- plugging cables: drag, or select one end and then the other
+function grab(b, at) {
+  let kind = b.dataset.j, id = b.dataset.m, p = b.dataset.p, pulled = false;
+  if (kind === 'in') { const w = patch.wires.find(q => q[2] === id && q[3] === p); if (w) { mark(); patch.wires = patch.wires.filter(q => q !== w); [id, p] = w; kind = 'out'; pulled = true; changed(false); } }
+  hold = { kind, id, p, at, pulled };
+  $('rack').querySelectorAll('.jack').forEach(j => j.classList.toggle('can', j.dataset.j !== kind));
+}
+function drop(b) {
+  const h = hold; hold = null; $('rack').querySelectorAll('.jack').forEach(j => j.classList.remove('can', 'hot'));
+  if (h && b && b.dataset.j !== h.kind) {
+    const o = h.kind === 'out' ? [h.id, h.p] : [b.dataset.m, b.dataset.p], i = h.kind === 'out' ? [b.dataset.m, b.dataset.p] : [h.id, h.p];
+    if (!h.pulled) mark();
+    patch.wires = patch.wires.filter(q => !(q[2] === i[0] && q[3] === i[1])); patch.wires.push([...o, ...i]); changed(false);
+  } else drawWires();
+}
+const under = e => document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.jack');
+let press = null;
+$('rack').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.jack');
+  if (!b) { if (hold && !e.target.closest('.knob')) drop(null); return; }
+  e.preventDefault(); b.focus({ preventScroll: true });
+  if (hold) { drop(b === hold.from ? null : b); return; }
+  grab(b, spot(b)); hold.from = b; press = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+});
+addEventListener('pointermove', e => {
+  if (!hold || (press && press.id !== e.pointerId)) return;
+  if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 8) press.moved = true;
+  const r = $('rack').getBoundingClientRect(); hold.at = [e.clientX - r.left, e.clientY - r.top];
+  const t = under(e); $('rack').querySelectorAll('.hot').forEach(j => j.classList.remove('hot')); if (t && t.dataset.j !== hold.kind) t.classList.add('hot');
+  drawWires();
+});
+addEventListener('pointerup', e => { if (!press || press.id !== e.pointerId) return; const m = press.moved; press = null; if (m && hold) drop(under(e)); });
+addEventListener('pointercancel', () => { press = null; if (hold) drop(null); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && hold) drop(null); });
+$('rack').addEventListener('keydown', e => { const b = e.target.closest('.jack'); if (!b || (e.key !== 'Enter' && e.key !== ' ')) return; e.preventDefault(); if (hold) drop(b); else { grab(b, spot(b)); hold.from = b; } });
+
+// ---- knobs and steps
+const spec = el => { const m = mod(el.dataset.m); return [m, TYPES[m.type].knobs.find(q => q[0] === el.dataset.k)]; };
+function turn(el, v) {
+  const [m, q] = spec(el); m.k[q[0]] = v; el.setAttribute('aria-valuenow', v);
+  if (el.classList.contains('knob')) { el.setAttribute('aria-valuetext', num(v, q[6])); el.querySelector('svg').innerHTML = face(toPos(q, v)); el.querySelector('b').textContent = num(v, q[6]); }
+  else el.firstChild.style.top = (12 - v) / 24 * 122 + 'px';
+  tell({ patch }); save();
+}
+let dial = null;
+$('rack').addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-k]'); if (!el) return;
+  e.preventDefault(); el.focus({ preventScroll: true }); el.setPointerCapture(e.pointerId); mark();
+  const [m, q] = spec(el); dial = { el, q, y: e.clientY, p: toPos(q, val(m, q)) };
+  if (!el.classList.contains('knob')) slide(e);
+});
+const slide = e => { const r = dial.el.getBoundingClientRect(); turn(dial.el, toVal(dial.q, 1 - (e.clientY - r.top - 4) / (r.height - 8))); };
+$('rack').addEventListener('pointermove', e => { if (!dial) return; if (!dial.el.classList.contains('knob')) return slide(e); dial.p = Math.min(1, Math.max(0, dial.p + (dial.y - e.clientY) / (e.shiftKey ? 900 : 180))); dial.y = e.clientY; turn(dial.el, toVal(dial.q, dial.p)); });
+for (const x of ['pointerup', 'pointercancel']) $('rack').addEventListener(x, () => { dial = null; });
+$('rack').addEventListener('dblclick', e => { const el = e.target.closest('.knob'); if (el) turn(el, spec(el)[1][4]); });
+$('rack').addEventListener('keydown', e => {
+  const el = e.target.closest('[data-k]'), d = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key]; if (!el || !d) return;
+  e.preventDefault(); if (!e.repeat) mark(); const [m, q] = spec(el), v = val(m, q);
+  turn(el, q[5] === 'step' ? Math.min(q[3], Math.max(q[2], v + d)) : toVal(q, toPos(q, v) + d * 0.01));
+});
+$('rack').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.del) { mark(); const id = b.dataset.del; patch.mods = patch.mods.filter(m => m.id !== id); patch.wires = patch.wires.filter(w => w[0] !== id && w[2] !== id); if (focus.startsWith(id + '.')) setFocus('out.out'); changed(true); }
+  else if (b.dataset.on) { mark(); const m = mod(b.dataset.m), k = b.dataset.on, on = !(val(m, TYPES.seq.knobs.find(q => q[0] === k)) > 0.5); m.k[k] = on ? 1 : 0; b.setAttribute('aria-pressed', on); b.parentNode.classList.toggle('off', !on); tell({ patch }); save(); }
+  else if (b.dataset.w) setFocus(b.dataset.w);
+});
+$('add').innerHTML = '<span>Add a module:</span>' + Object.entries(TYPES).filter(([t]) => t !== 'out').map(([t, T]) => `<button data-add="${t}">${T.name}</button>`).join('');
+$('add').onclick = e => { const t = e.target.dataset.add; if (!t) return; mark(); let n = 1; while (mod(t + n)) n++; const at = patch.mods.findIndex(m => m.type === 'out'), m = { id: t + n, type: t, k: {} }; at < 0 ? patch.mods.push(m) : patch.mods.splice(at, 0, m); changed(true); };
+function setFocus(key) { focus = key; tell({ focus }); $('rack').querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === key)); titles(); }
+function titles() { const b = $('rack').querySelector(`[data-w="${focus}"]`); $('fname').textContent = b ? b.closest('.mod').getAttribute('aria-label') + ': ' + b.previousElementSibling.textContent : 'Sound'; }
+
+// ---- pictures
+const rise = (a, from, to) => { for (let i = from + 1; i < to; i++) if (a[i - 1] <= 0 && a[i] > 0) return i; return from; };
+function line(x, w, h, a, from, n, lo, hi, col, lw) {
+  x.clearRect(0, 0, w, h); x.strokeStyle = '#4d4115'; x.lineWidth = 1; const y0 = h - (0 - lo) / (hi - lo) * h; x.beginPath(); x.moveTo(0, y0); x.lineTo(w, y0); x.stroke();
+  x.strokeStyle = col; x.lineWidth = lw; x.lineJoin = 'round'; x.beginPath();
+  for (let i = 0; i < n; i++) { const y = h - (a[from + i] - lo) / (hi - lo) * h; i ? x.lineTo(i / (n - 1) * w, y) : x.moveTo(0, y); } x.stroke();
+}
+const cos = Array.from({ length: FAST }, (_, i) => 0.5 - 0.5 * Math.cos(2 * Math.PI * i / FAST));
+function bars(sr) { // 48 bands, each measured with a Goertzel filter
+  const c = $('spec'), x = c.getContext('2d'), n = 48, w = c.width / n; x.clearRect(0, 0, c.width, c.height); x.fillStyle = '#ffc91f';
+  for (let b = 0; b < n; b++) {
+    const f = 40 * Math.pow(300, (b + 0.5) / n), k = 2 * Math.cos(2 * Math.PI * f / sr); let p = 0, q = 0;
+    for (let i = 0; i < FAST; i++) { const s = frame.full[i] * cos[i] + k * p - q; q = p; p = s; }
+    const db = 10 * Math.log10((p * p + q * q - k * p * q) / (FAST * FAST / 16) + 1e-9), h = Math.max(0, (db + 66) / 66) * c.height;
+    x.fillRect(b * w + 1, c.height - h, w - 2, h);
+  }
+}
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches; let last = 0;
+function paint(t) {
+  requestAnimationFrame(paint); if (t - last < 31) return; last = t;
+  if (!sound || !ctx) { if (still && frame && !paint.dirty) return; eng.render(quiet); frame = eng.scopes(); paint.dirty = false; }
+  else if (!node) frame = eng.scopes();
+  if (!frame) return;
+  const at = Object.fromEntries(frame.keys.map((k, i) => [k, i]));
+  for (const s of screens) {
+    const i = at[s.key]; if (i === undefined) continue; const col = colour(...s.key.split('.')), lit = LIGHT[col], w = s.c.width, h = s.c.height;
+    if (s.kind === 'slow') { const a = frame.slow.subarray(i * SLOW, i * SLOW + SLOW); line(s.x, w, h, a, 0, SLOW, -1.25, 1.25, lit, 2.5); }
+    else { const a = frame.fast.subarray(i * POINTS, i * POINTS + POINTS); let m = 0.25; for (const v of a) m = Math.max(m, Math.abs(v)); line(s.x, w, h, a, rise(a, 0, 256), 200, -m * 1.15, m * 1.15, lit, 2.5); }
+  }
+  const f = screens.find(s => s.key === focus), i = at[focus], c = $('big'), x = c.getContext('2d');
+  if (f && i !== undefined) {
+    const lit = LIGHT[colour(...focus.split('.'))];
+    if (f.kind === 'slow') line(x, c.width, c.height, frame.slow.subarray(i * SLOW, i * SLOW + SLOW), 0, SLOW, -1.2, 1.2, lit, 4);
+    else { let m = 0.05; for (const v of frame.full) m = Math.max(m, Math.abs(v)); line(x, c.width, c.height, frame.full, rise(frame.full, 0, 1000), 1000, -m * 1.15, m * 1.15, lit, 4); }
+    if (frame.focus === focus) bars(sound && ctx ? ctx.sampleRate : eng.sr);
+  }
+  for (const id in frame.step) { const el = $('rack').querySelector(`[data-id="${id}"] .steps`); if (el) [...el.children].forEach((s, n) => s.classList.toggle('now', n === frame.step[id])); }
+}
+const LIGHT = Object.fromEntries(COLS.map((c, i) => [c, ['#ff7d78', '#8ea6ff', '#3fdba6', '#ff94c8', '#ffa25c', '#b99aff', '#6fd0f5'][i]]));
+
+// ---- keyboard: the last key pressed wins, and releasing it returns to the one before
+let oct = 0, down = [];
+const send = () => tell({ key: down.length ? [down[down.length - 1] / 12 + oct, 1] : [eng.held.pitch, 0] });
+const note = (n, on) => { const had = down.includes(n); if (on === had) return; down = down.filter(k => k !== n); if (on) down.push(n); send(); $('piano').querySelectorAll('button').forEach(b => b.classList.toggle('dn', down.includes(+b.dataset.n))); };
+const WH = [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19, 21, 23, 24], BL = [1, 3, 6, 8, 10, 13, 15, 18, 20, 22], PC = 'awsedftgyhujk';
+$('piano').innerHTML = WH.map((n, i) => `<button class="wh" data-n="${n}" tabindex="-1" aria-label="Key ${n}" style="left:${i / 15 * 100}%;width:${100 / 15}%">${(PC[n] || '').toUpperCase()}</button>`).join('') + BL.map(n => `<button class="bl" data-n="${n}" tabindex="-1" aria-label="Key ${n}" style="left:${(WH.filter(w => w < n).length - 0.32) / 15 * 100}%;width:${64 / 15}%">${(PC[n] || '').toUpperCase()}</button>`).join('');
+const fingers = {}, keyAt = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#piano button'); return b ? +b.dataset.n : null; };
+$('piano').addEventListener('pointerdown', e => { e.preventDefault(); const n = keyAt(e); if (n === null) return; fingers[e.pointerId] = n; note(n, true); if (!sound) $('say').textContent = 'The sound is off. Use "Turn sound on" at the top.'; });
+addEventListener('pointermove', e => { if (!(e.pointerId in fingers)) return; const n = keyAt(e), was = fingers[e.pointerId]; if (n === was) return; if (n !== null) note(n, true); if (was !== null) note(was, false); fingers[e.pointerId] = n; });
+for (const x of ['pointerup', 'pointercancel']) addEventListener(x, e => { if (e.pointerId in fingers) { if (fingers[e.pointerId] !== null) note(fingers[e.pointerId], false); delete fingers[e.pointerId]; } });
+const typing = e => e.ctrlKey || e.metaKey || e.altKey || /TEXTAREA|SELECT|INPUT/.test(e.target.tagName);
+addEventListener('keydown', e => { const n = PC.indexOf(e.key.toLowerCase()); if (n >= 0 && e.key.length === 1 && !e.repeat && !typing(e)) note(n, true); });
+addEventListener('keyup', e => { const n = PC.indexOf(e.key.toLowerCase()); if (n >= 0 && e.key.length === 1) note(n, false); });
+addEventListener('blur', () => { for (const n of [...down]) note(n, false); });
+const octave = d => { oct = Math.min(3, Math.max(-3, oct + d)); $('oct').textContent = `Starts at C${4 + oct}`; if (down.length) send(); };
+$('down').onclick = () => octave(-1); $('up').onclick = () => octave(1);
+
+// ---- puzzles, help, text
+const list = () => { $('plist').innerHTML = puzzles.map(p => `<li><b>${p.name}</b><p>${p.brief}</p><button data-p="${p.id}">${st.solved[p.id] ? 'Solved. Open again' : 'Open puzzle'}</button></li>`).join(''); };
+$('plist').onclick = e => { const id = e.target.dataset.p; if (id) { open(id); $('top').scrollIntoView(); } };
+$('mods').innerHTML = Object.values(TYPES).map(T => `<div><b>${T.name}.</b> ${T.about}</div>`).join('');
+$('prog').innerHTML = `<optgroup label="Examples">${demos.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup><optgroup label="Puzzles">${puzzles.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`;
+$('tget').onclick = () => { $('text').value = JSON.stringify(patch); $('tmsg').textContent = ''; };
+$('tcopy').onclick = async () => { if (!$('text').value) $('tget').click(); try { await navigator.clipboard.writeText($('text').value); $('tmsg').textContent = 'Copied'; } catch (e) { $('text').select(); $('tmsg').textContent = 'Selected, now copy it'; } };
+$('tset').onclick = () => { let p = null; try { p = clean(JSON.parse($('text').value)); } catch (e) {} if (!p || !p.mods.length) { $('tmsg').textContent = 'That is not a Suzumushi patch.'; return; } mark(); patch = p; setFocus('out.out'); changed(true); $('tmsg').textContent = 'Loaded'; };
+
+// ---- start
+const watch = new ResizeObserver(() => { size(); drawWires(); });
+function start(data) {
+  let d = data && data.st; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (d) st = { cur: d.cur || 'night', drafts: d.drafts || {}, solved: d.solved || {} };
+  list(); octave(0); open(st.cur); watch.observe($('rack')); document.fonts?.ready.then(drawWires);
+  for (let i = 0; i < 45; i++) eng.render(quiet); // so the first picture isn't empty
+  requestAnimationFrame(paint);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ st }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body></html>
