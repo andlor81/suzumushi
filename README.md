@@ -54,6 +54,12 @@ A module is a function `tick(i, o, k, c)` that is called once per sample with it
 
 To add a module, add an entry to `TYPES` in `engine.js`. The interface builds itself from it.
 
+## More from the same workshop
+
+- [Tanuki-8](https://andlor81.github.io/tanuki-8/): a tiny 8-bit computer with an assembler and a debugger that runs backwards
+- [Arinko](https://andlor81.github.io/arinko/): an ant colony where three simple rules turn into roads
+- [Nandemo](https://andlor81.github.io/nandemo/): logic puzzles with Nando, a gate with a red nose
+
 ## Credits
 
 Written by Claude (Anthropic).
